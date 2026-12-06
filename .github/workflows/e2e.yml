@@ -1,0 +1,56 @@
+name: E2E
+
+on:
+  push:
+    branches: [main, e2e]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Re-render the Linux visual baselines and upload them as an artifact"
+        type: boolean
+        default: false
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    # Each shard gets its own Postgres and its own production build of the app.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meridian_e2e
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meridian_e2e
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright (shard ${{ matrix.shard }}/4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4 ${{ inputs.update_snapshots && '--update-snapshots' || '' }}
+      # Traces, videos and screenshots are kept only for failures (playwright.config.ts).
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures-shard-${{ matrix.shard }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+      - if: inputs.update_snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines-shard-${{ matrix.shard }}
+          path: e2e/specs/__screenshots__/linux/
