@@ -5,6 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       runs: { description: "runs per tool", default: "20" }
+  # Manual dispatch only works once this file is on main; until then, changes to the
+  # comparison on the e2e branch trigger it.
+  push:
+    branches: [e2e]
+    paths: ["e2e-compare/**", ".github/workflows/tool-comparison.yml"]
 
 jobs:
   measure:
@@ -41,12 +46,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - if: matrix.tool == 'selenium'
         uses: astral-sh/setup-uv@v6
-      - name: Run ${{ inputs.runs }} times
+      - name: Run ${{ inputs.runs || '20' }} times
         shell: bash
         run: |
           set +e
           echo '[]' > results.json
-          for i in $(seq 1 ${{ inputs.runs }}); do
+          for i in $(seq 1 ${{ inputs.runs || '20' }}); do
             start=$(date +%s.%N)
             case "${{ matrix.tool }}" in
               playwright) npx playwright test e2e/specs/concurrency.spec.ts e2e/specs/authorization.spec.ts --grep-invert "customer cannot open|signing out" > run.log 2>&1 ;;
