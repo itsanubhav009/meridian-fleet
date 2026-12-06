@@ -54,3 +54,39 @@ jobs:
         with:
           name: visual-baselines-shard-${{ matrix.shard }}
           path: e2e/specs/__screenshots__/linux/
+
+  api-contract:
+    # The public API contract, as a Postman collection run by Newman against a production build.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meridian_e2e
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meridian_e2e
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meridian_e2e
+      JWT_SECRET: e2e-secret-that-is-long-enough-for-hs256-signing
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run build
+      - run: npx tsx api-contract/reset-db.ts
+      - name: Start the app
+        run: |
+          NODE_ENV=production npx next start -p 3005 &
+          npx --yes wait-on@8 http://localhost:3005 --timeout 60000
+      - run: npx --yes newman@6 run api-contract/meridian.postman_collection.json --reporters cli,junit --reporter-junit-export newman/junit.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-report
+          path: newman/

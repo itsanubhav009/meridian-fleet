@@ -18,6 +18,13 @@ const config = [
       ],
     },
   },
+  {
+    // Playwright fixtures receive a function named `use`; the React hooks rule mistakes it for
+    // React's use() hook. There is no React in e2e/.
+    files: ["e2e/**/*.ts", "e2e-compare/**/*.ts"],
+    rules: { "react-hooks/rules-of-hooks": "off" },
+  },
+  { ignores: ["playwright-report/**", "test-results/**"] },
 ];
 
 export default config;
