@@ -9,7 +9,7 @@ on:
   # comparison on the e2e branch trigger it.
   push:
     branches: [e2e]
-    paths: ["e2e-compare/**", ".github/workflows/tool-comparison.yml"]
+    paths: ["e2e-compare/**", ".github/workflows/tool-comparison.yml", "tsconfig.json"]
 
 jobs:
   measure:
