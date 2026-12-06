@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "ES2022", "lib": ["ES2022", "DOM"], "types": ["cypress", "node"], "strict": true, "esModuleInterop": true }, "include": ["**/*.ts"] }

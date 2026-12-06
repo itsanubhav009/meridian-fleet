@@ -1,0 +1,74 @@
+name: Tool comparison
+# Manual: measures runtime and flake rate of the same scenarios in Playwright, Cypress and
+# Selenium, 20 runs each, for docs/TOOL-COMPARISON.md. Playwright stays the per-PR suite.
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: "runs per tool", default: "20" }
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [playwright, cypress, selenium]
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: meridian_e2e }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 20
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meridian_e2e
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meridian_e2e
+      JWT_SECRET: e2e-secret-that-is-long-enough-for-hs256-signing
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run db:migrate && npm run build
+      - name: Start the app once (shared by every run)
+        run: |
+          NODE_ENV=production npx next start -p 3005 &
+          npx --yes wait-on@8 http://localhost:3005 --timeout 60000
+      - if: matrix.tool == 'playwright'
+        run: npx playwright install --with-deps chromium
+      - if: matrix.tool == 'cypress'
+        working-directory: e2e-compare/cypress
+        run: npm install --no-audit --no-fund
+      - if: matrix.tool == 'selenium'
+        uses: astral-sh/setup-uv@v6
+      - name: Run ${{ inputs.runs }} times
+        shell: bash
+        run: |
+          set +e
+          echo '[]' > results.json
+          for i in $(seq 1 ${{ inputs.runs }}); do
+            start=$(date +%s.%N)
+            case "${{ matrix.tool }}" in
+              playwright) npx playwright test e2e/specs/concurrency.spec.ts e2e/specs/authorization.spec.ts --grep-invert "customer cannot open|signing out" > run.log 2>&1 ;;
+              cypress)    (cd e2e-compare/cypress && npx cypress run --browser chrome) > run.log 2>&1 ;;
+              selenium)   (cd e2e-compare/selenium && uv run pytest -q) > run.log 2>&1 ;;
+            esac
+            code=$?
+            end=$(date +%s.%N)
+            secs=$(echo "$end - $start" | bc)
+            echo "run $i: exit $code in ${secs}s"
+            if [ $code -ne 0 ]; then tail -40 run.log; fi
+            python3 -c "import json,sys; r=json.load(open('results.json')); r.append({'run':$i,'exit':$code,'seconds':$secs}); json.dump(r,open('results.json','w'))"
+          done
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, statistics
+          r = json.load(open("results.json"))
+          ok = [x["seconds"] for x in r if x["exit"] == 0]
+          fails = sum(1 for x in r if x["exit"] != 0)
+          q = lambda v, p: sorted(v)[min(len(v) - 1, int(round(p * (len(v) - 1))))] if v else float("nan")
+          print(f"| ${{ matrix.tool }} | {len(r)} runs | {fails} failed ({100*fails/len(r):.0f}%) | median {statistics.median(ok) if ok else float('nan'):.1f}s | p95 {q(ok,0.95):.1f}s |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comparison-${{ matrix.tool }}
+          path: results.json
