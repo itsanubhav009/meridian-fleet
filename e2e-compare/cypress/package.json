@@ -1,0 +1,7 @@
+{
+  "name": "meridian-e2e-cypress",
+  "private": true,
+  "description": "Two Playwright scenarios ported to Cypress, for docs/TOOL-COMPARISON.md. Not run on every PR.",
+  "scripts": { "test": "cypress run --browser chrome" },
+  "devDependencies": { "cypress": "^15.0.0", "typescript": "^5.7.2" }
+}

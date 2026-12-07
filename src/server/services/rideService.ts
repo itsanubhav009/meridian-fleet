@@ -79,7 +79,7 @@ export async function createRide(
   // creating a second one. See docs/API.md for the Idempotency-Key contract.
   if (idempotencyKey) {
     const existing = await rideRepo.findByIdempotencyKey(db, session.userId, idempotencyKey);
-    if (existing) return { ride: decorate(existing, session), duplicate: true };
+    if (existing) return replay(existing, input, session);
   }
 
   // The fare is always computed here. A fare in the request body is ignored,
@@ -112,10 +112,31 @@ export async function createRide(
     // rejects the loser, and we return the winner's booking.
     if (idempotencyKey && isUniqueViolation(error, "uniq_rides_customer_idempotency")) {
       const existing = await rideRepo.findByIdempotencyKey(db, session.userId, idempotencyKey);
-      if (existing) return { ride: decorate(existing, session), duplicate: true };
+      if (existing) return replay(existing, input, session);
     }
     throw error;
   }
+}
+
+/**
+ * A retry with the same Idempotency-Key gets the original booking back, but only if it asks
+ * for the same trip. A different trip under a reused key is a client bug: returning the old
+ * booking would silently hand the customer a ride they did not ask for (docs/API.md:
+ * "Reusing a key with a materially different body is 409 DUPLICATE_REQUEST").
+ */
+function replay(
+  existing: Awaited<ReturnType<typeof rideRepo.findByIdempotencyKey>> & object,
+  input: CreateRideInput,
+  session: SessionPayload,
+): { ride: RideWithActions; duplicate: boolean } {
+  const sameTrip =
+    existing.pickupAddress === input.pickupAddress &&
+    existing.destinationAddress === input.destinationAddress &&
+    // Same pickup minute: the form has minute precision, and milliseconds are not "material".
+    Math.floor(Date.parse(existing.requestedAt) / 60_000) === Math.floor(Date.parse(input.requestedAt) / 60_000) &&
+    (existing.notes ?? null) === (input.notes?.trim() ? input.notes.trim() : null);
+  if (!sameTrip) throw errors.duplicateRequest();
+  return { ride: decorate(existing, session), duplicate: true };
 }
 
 // ---------------------------------------------------------------------------

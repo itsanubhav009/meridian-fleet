@@ -141,6 +141,20 @@ describe("duplicate submissions", () => {
     expect(list.body.total).toBe(1);
   });
 
+  it("refuses a reused Idempotency-Key that carries a different trip", async () => {
+    // Found by the API contract run (api-contract/): the code returned the ORIGINAL booking,
+    // so a customer who changed the destination and retried got the old trip back.
+    const key = "edited-then-resubmitted";
+    const first = await book(h.customer.token, {}, key);
+    const changed = await book(h.customer.token, { destinationAddress: "Somewhere else entirely" }, key);
+
+    expect(first.status).toBe(201);
+    expect(changed.status).toBe(409);
+    expect(changed.body.error.code).toBe("DUPLICATE_REQUEST");
+    const list = await call(listRidesRoute, { url: "/api/rides", token: h.customer.token });
+    expect(list.body.total).toBe(1);
+  });
+
   it("creates one booking when two identical submissions race", async () => {
     const key = "double-click-key";
     const [a, b] = await Promise.all([

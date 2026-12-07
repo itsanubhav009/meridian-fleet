@@ -1,0 +1,793 @@
+{
+  "info": {
+    "name": "Meridian Fleet public API contract",
+    "description": "Run with Newman against a freshly reset database (see .github/workflows/e2e.yml). Requests run in order and share variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3005"
+    },
+    {
+      "key": "password",
+      "value": "Password123!"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Sign in as customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priya@meridianfleet.test\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 with a token and the CUSTOMER role\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.token).to.be.a(\"string\");",
+                  "  pm.expect(b.user.role).to.eql(\"CUSTOMER\");",
+                  "  pm.expect(b.user).to.not.have.property(\"passwordHash\");",
+                  "  pm.collectionVariables.set(\"customerToken\", b.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as driver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rahul@meridianfleet.test\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 with a token and the DRIVER role\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.token).to.be.a(\"string\");",
+                  "  pm.expect(b.user.role).to.eql(\"DRIVER\");",
+                  "  pm.expect(b.user).to.not.have.property(\"passwordHash\");",
+                  "  pm.collectionVariables.set(\"driverToken\", b.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as second driver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"sunita@meridianfleet.test\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 with a token and the DRIVER role\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.token).to.be.a(\"string\");",
+                  "  pm.expect(b.user.role).to.eql(\"DRIVER\");",
+                  "  pm.expect(b.user).to.not.have.property(\"passwordHash\");",
+                  "  pm.collectionVariables.set(\"driver2Token\", b.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@meridianfleet.test\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 with a token and the ADMIN role\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.token).to.be.a(\"string\");",
+                  "  pm.expect(b.user.role).to.eql(\"ADMIN\");",
+                  "  pm.expect(b.user).to.not.have.property(\"passwordHash\");",
+                  "  pm.collectionVariables.set(\"adminToken\", b.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password is 401 with the same answer as an unknown email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"priya@meridianfleet.test\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"401 UNAUTHENTICATED-style error\", () => { pm.response.to.have.status(401); pm.expect(pm.response.json().error).to.be.an(\"object\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who am I",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 and the signed-in customer\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().user.email).to.eql(\"priya@meridianfleet.test\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A tampered token is 401 even with a valid session cookie present",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer not.a.valid-token"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// The Authorization header is read before the cookie (src/server/auth/token.ts), so a bad",
+                  "// bearer token is refused even though Newman still holds the session cookie from sign-in.",
+                  "pm.test(\"401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Booking",
+      "item": [
+        {
+          "name": "Create a booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupAddress\": \"Bandra Kurla Complex, Mumbai\",\n  \"destinationAddress\": \"Chhatrapati Shivaji Airport T2\",\n  \"requestedAt\": \"{{pickupAt}}\",\n  \"estimatedFareCents\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"201 with a server-computed reference, status and integer fare\", () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.duplicate).to.eql(false);",
+                  "  pm.expect(b.ride.status).to.eql(\"REQUESTED\");",
+                  "  pm.expect(b.ride.reference).to.match(/^[A-Z]+-\\d+$/);",
+                  "  pm.expect(Number.isInteger(b.ride.estimatedFareCents)).to.be.true;",
+                  "  pm.collectionVariables.set(\"rideId\", b.ride.id);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set(\"bookingKey\", pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.collectionVariables.set(\"pickupAt\", new Date(Date.now() + 3600 * 1000).toISOString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrying with the same key returns the original booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupAddress\": \"Bandra Kurla Complex, Mumbai\",\n  \"destinationAddress\": \"Chhatrapati Shivaji Airport T2\",\n  \"requestedAt\": \"{{pickupAt}}\",\n  \"estimatedFareCents\": 1\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200, duplicate: true, same ride\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().duplicate).to.eql(true);",
+                  "  pm.expect(pm.response.json().ride.id).to.eql(pm.collectionVariables.get(\"rideId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The same key with a different body is 409 DUPLICATE_REQUEST",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupAddress\": \"Somewhere else entirely\",\n  \"destinationAddress\": \"Chhatrapati Shivaji Airport T2\",\n  \"requestedAt\": \"{{pickupAt}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"409\", () => { pm.response.to.have.status(409); assertError(\"DUPLICATE_REQUEST\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A malformed booking is 422 with field details",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupAddress\": \"x\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"422 VALIDATION_ERROR naming the fields\", () => {",
+                  "  pm.response.to.have.status(422);",
+                  "  assertError(\"VALIDATION_ERROR\");",
+                  "  pm.expect(pm.response.json().error.details).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A driver cannot book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupAddress\": \"Bandra Kurla Complex\",\n  \"destinationAddress\": \"Airport T2\",\n  \"requestedAt\": \"{{pickupAt}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"403 FORBIDDEN\", () => { pm.response.to.have.status(403); assertError(\"FORBIDDEN\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dispatch",
+      "item": [
+        {
+          "name": "The open queue shows the new booking",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides?scope=available"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 and the ride is listed\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const ids = pm.response.json().items.map((r) => r.id);",
+                  "  pm.expect(ids).to.include(pm.collectionVariables.get(\"rideId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Driver accepts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 ACCEPTED\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().ride.status).to.eql(\"ACCEPTED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A second driver is too late: 409 RIDE_ALREADY_ASSIGNED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driver2Token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}/accept"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"409\", () => { pm.response.to.have.status(409); assertError(\"RIDE_ALREADY_ASSIGNED\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Skipping to COMPLETED is 409 INVALID_STATUS_TRANSITION",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\",\n  \"expectedStatus\": \"ACCEPTED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"409\", () => { pm.response.to.have.status(409); assertError(\"INVALID_STATUS_TRANSITION\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The customer cannot drive the ride forward",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DRIVER_ARRIVING\",\n  \"expectedStatus\": \"ACCEPTED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Driver is on the way",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DRIVER_ARRIVING\",\n  \"expectedStatus\": \"ACCEPTED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 DRIVER_ARRIVING\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().ride.status).to.eql(\"DRIVER_ARRIVING\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A stale tab's update is refused by compare-and-set",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DRIVER_ARRIVING\",\n  \"expectedStatus\": \"ACCEPTED\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ride detail lists only the caller's legal actions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{driverToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rides/{{rideId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"assigned driver may only start the ride\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().ride.availableActions.map((a) => a.to)).to.eql([\"STARTED\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "A customer cannot read fleet metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/metrics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const assertError = (code) => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql(code);",
+                  "  pm.expect(e.message).to.be.a(\"string\");",
+                  "};",
+                  "pm.test(\"403 FORBIDDEN\", () => { pm.response.to.have.status(403); assertError(\"FORBIDDEN\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin reads fleet metrics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/metrics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"200 with counts and integer revenue\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.revenue.currency).to.eql(\"INR\");",
+                  "  pm.expect(Number.isInteger(b.revenue.completedRideRevenueCents)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

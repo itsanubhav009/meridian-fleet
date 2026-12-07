@@ -14,6 +14,8 @@ const TONES: Record<RideStatus, string> = {
 export function StatusBadge({ status, className }: { status: RideStatus; className?: string }) {
   return (
     <span
+      data-testid="status-badge"
+      data-status={status}
       className={cx(
         "inline-flex items-center rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.09em]",
         TONES[status],

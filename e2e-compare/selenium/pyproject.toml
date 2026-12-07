@@ -1,0 +1,6 @@
+[project]
+name = "meridian-e2e-selenium"
+version = "0.1.0"
+description = "One Playwright scenario ported to Selenium WebDriver, for docs/TOOL-COMPARISON.md."
+requires-python = ">=3.12"
+dependencies = ["selenium>=4.27", "pytest>=8", "requests>=2.32"]

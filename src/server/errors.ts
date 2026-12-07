@@ -76,6 +76,9 @@ export const errors = {
   driverHasActiveRide: (
     message = "Finish or cancel your current ride before accepting another.",
   ) => new AppError("DRIVER_HAS_ACTIVE_RIDE", message),
+  duplicateRequest: (
+    message = "This booking key was already used for a different trip. Start a new booking instead.",
+  ) => new AppError("DUPLICATE_REQUEST", message),
   rateLimited: (message = "Too many attempts. Wait a minute and try again.") =>
     new AppError("RATE_LIMITED", message),
   internal: (message = "Something went wrong on our side.") =>

@@ -22,6 +22,9 @@ Built for the Junior Full-Stack Developer project assignment.
 | [docs/DATABASE.md](docs/DATABASE.md) | Schema, every index and the query it exists for |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Deploying to Vercel + Neon |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | The judgement calls, and what I would change |
+| [docs/TEST-STRATEGY.md](docs/TEST-STRATEGY.md) | The test pyramid: what each layer proves, and why the E2E specs are E2E |
+| [docs/TOOL-COMPARISON.md](docs/TOOL-COMPARISON.md) | Playwright vs Cypress vs Selenium, measured over 20 runs each |
+| [docs/E2E-INTERVIEW.md](docs/E2E-INTERVIEW.md) | Hard questions about the E2E layer, including its limits |
 
 ---
 
