@@ -29,6 +29,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meridian_e2e
       JWT_SECRET: e2e-secret-that-is-long-enough-for-hs256-signing
       CI: "true"
+      E2E_REUSE_SERVER: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -62,7 +63,7 @@ jobs:
             end=$(date +%s.%N)
             secs=$(echo "$end - $start" | bc)
             echo "run $i: exit $code in ${secs}s"
-            if [ $code -ne 0 ]; then tail -40 run.log; fi
+            if [ $code -ne 0 ]; then mkdir -p failed-runs && cp run.log failed-runs/run-$i.log; tail -15 run.log; fi
             python3 -c "import json,sys; r=json.load(open('results.json')); r.append({'run':$i,'exit':$code,'seconds':$secs}); json.dump(r,open('results.json','w'))"
           done
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
@@ -76,4 +77,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: comparison-${{ matrix.tool }}
-          path: results.json
+          path: |
+            results.json
+            failed-runs/

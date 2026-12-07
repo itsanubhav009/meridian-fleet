@@ -45,7 +45,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
+    // E2E_REUSE_SERVER: the tool comparison starts one server for all three tools.
+    reuseExistingServer: !process.env.CI || process.env.E2E_REUSE_SERVER === "1",
     timeout: 240_000,
     env: { ...E2E_ENV, NODE_ENV: "production" },
   },

@@ -22,6 +22,7 @@ describe("two drivers, one ride", () => {
         .as("ride"),
     );
     tokenFor("sunita").as("sunitaToken");
+    tokenFor("admin").as("adminToken");
 
     signIn("rahul");
     cy.visit("/driver");
@@ -38,7 +39,11 @@ describe("two drivers, one ride", () => {
         });
         cy.contains("article", ride.reference).contains("button", "Accept ride").click();
       });
-      cy.request(`/api/rides/${ride.id}`).its("body.ride.driver.name").then((winner: string) => {
+      // Read the outcome as admin: a driver who lost the race is not allowed to see the ride (404).
+      cy.get<string>("@adminToken").then((admin) =>
+        cy.request({ url: `/api/rides/${ride.id}`, headers: { authorization: `Bearer ${admin}` } }).its("body.ride.driver.name").as("winner"),
+      );
+      cy.get<string>("@winner").then((winner) => {
         if (winner === "Rahul Verma") {
           cy.contains("You did not get that ride").should("not.exist");
           cy.contains("button", /^My rides/).click();
